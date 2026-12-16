@@ -100,6 +100,13 @@ export function formatDeleteImpact(entityType, impact) {
           `Delete may fail: ${countLabel(impact.examSectionCount, 'exam section')} still uses this subject — reassign those first.`,
         )
       }
+      if (impact.boardCount > 0 || impact.suiteCount > 0) {
+        const parts = [
+          impact.boardCount > 0 ? countLabel(impact.boardCount, 'board link') : null,
+          impact.suiteCount > 0 ? countLabel(impact.suiteCount, 'license link') : null,
+        ].filter(Boolean)
+        items.push(`Board/license assignments will be removed (${parts.join(', ')}).`)
+      }
       return items
     }
     case 'exam': {

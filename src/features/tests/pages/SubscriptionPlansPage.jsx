@@ -33,7 +33,7 @@ import { notifyError, notifySuccess } from '@/lib/notifications'
 
 const qk = ['tests', 'subscription-plans']
 
-const DEFAULT_ENTITLEMENTS = ['test_series', 'question_bank']
+const DEFAULT_ENTITLEMENTS = ['test_series', 'question_bank', 'ai_tutor', 'ai_reports']
 
 const selectClass =
   'flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50'

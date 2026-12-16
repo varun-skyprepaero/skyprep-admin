@@ -132,6 +132,14 @@ export function canAccessRolesPermissionsSection(user, matrix) {
 }
 
 /**
+ * @param {Parameters<typeof hasAdminPortalRole>[0]} user
+ * @param {import('@/features/roles-permissions/api/permissions-api.types').PermissionMatrix | null | undefined} matrix
+ */
+export function canAccessAiUsageSection(user, matrix) {
+  return hasPermission(matrix, 'ai.usage', 'view', user)
+}
+
+/**
  * Review section is visible to reviewers (review.queue view) and to data-entry
  * users, who use it to see items flagged for their correction.
  * @param {Parameters<typeof hasAdminPortalRole>[0]} user

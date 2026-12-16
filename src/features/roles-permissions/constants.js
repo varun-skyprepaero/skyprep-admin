@@ -95,6 +95,18 @@ export const ADMIN_PERMISSION_SECTIONS = [
     ],
   },
   {
+    id: 'ai',
+    label: 'AI',
+    screens: [
+      {
+        id: 'ai.usage',
+        label: 'AI usage',
+        description: 'Token, latency, and error totals for model calls.',
+        actions: ['view'],
+      },
+    ],
+  },
+  {
     id: 'access_control',
     label: 'Access control',
     screens: [

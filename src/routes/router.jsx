@@ -53,6 +53,7 @@ const TrainingProgramsIndexRedirect = lazyWithRetry(() =>
 )
 const StaffLoginPage = lazyWithRetry(() => import('@/features/auth/pages/StaffLoginPage'))
 const ReviewQueuePage = lazyWithRetry(() => import('@/features/review/pages/ReviewQueuePage'))
+const AiUsagePage = lazyWithRetry(() => import('@/features/ai/pages/AiUsagePage'))
 
 export const router = createBrowserRouter([
   {
@@ -146,6 +147,14 @@ export const router = createBrowserRouter([
             element: (
               <SuspensePage>
                 <RolesPermissionsPage />
+              </SuspensePage>
+            ),
+          },
+          {
+            path: '/ai-usage',
+            element: (
+              <SuspensePage>
+                <AiUsagePage />
               </SuspensePage>
             ),
           },

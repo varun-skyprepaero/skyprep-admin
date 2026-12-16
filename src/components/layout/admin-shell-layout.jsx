@@ -46,7 +46,7 @@ export function AdminShellLayout() {
 
       <div
         className={cn(
-          'flex min-h-screen flex-1 flex-col transition-[padding] duration-200',
+          'flex min-h-screen min-w-0 flex-1 flex-col transition-[padding] duration-200',
           sidebarCollapsed ? 'lg:pl-[4.5rem]' : 'lg:pl-64',
         )}
       >

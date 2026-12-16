@@ -12,11 +12,13 @@ import {
   Layers,
   LayoutDashboard,
   Package,
+  Sparkles,
   UserCog,
   Users,
 } from 'lucide-react'
 
 import {
+  canAccessAiUsageSection,
   canAccessExamsSection,
   canAccessReviewSection,
   canAccessRolesPermissionsSection,
@@ -64,6 +66,12 @@ export const adminNav = [
     icon: Package,
     canAccess: canAccessSubscriptionSection,
   },
+  {
+    name: 'AI usage',
+    href: '/ai-usage',
+    icon: Sparkles,
+    canAccess: canAccessAiUsageSection,
+  },
   { name: 'Credits', href: '/credits', icon: Coins, disabled: true },
   {
     name: 'Roles & permissions',
@@ -92,6 +100,7 @@ export function getAdminNavTitle(pathname) {
   if (pathname.startsWith('/tests')) return 'Tests'
   if (pathname.startsWith('/review')) return 'Review'
   if (pathname.startsWith('/subscription')) return 'Subscriptions'
+  if (pathname.startsWith('/ai-usage')) return 'AI usage'
   if (pathname.startsWith('/credits')) return 'Credits'
   if (pathname.startsWith('/roles-permissions')) return 'Roles & permissions'
   if (pathname.startsWith('/programs')) return 'Programs'
