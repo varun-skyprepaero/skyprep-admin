@@ -289,3 +289,22 @@ export async function fetchOneTimePurchases(params = {}) {
   const res = await apiClient.get('/purchases/admin/orders', { params })
   return unwrap(res)
 }
+
+export async function fetchAdminInvoices(params = {}) {
+  const res = await apiClient.get('/invoices/admin', { params })
+  return unwrap(res)
+}
+
+export async function downloadAdminInvoice(invoiceUuid, invoiceNumber) {
+  const res = await apiClient.get(`/invoices/admin/${encodeURIComponent(invoiceUuid)}/file`, {
+    responseType: 'blob',
+  })
+  const url = URL.createObjectURL(res.data)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `${invoiceNumber || 'invoice'}.pdf`
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}

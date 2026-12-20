@@ -33,6 +33,7 @@ const SubscriptionPlansPage = lazyWithRetry(() =>
 )
 const SubscribersPage = lazyWithRetry(() => import('@/features/tests/pages/SubscribersPage'))
 const PurchasesPage = lazyWithRetry(() => import('@/features/tests/pages/PurchasesPage'))
+const InvoicesPage = lazyWithRetry(() => import('@/features/tests/pages/InvoicesPage'))
 const SubscriptionIndexRedirect = lazyWithRetry(() =>
   import('@/features/subscription/SubscriptionIndexRedirect'),
 )
@@ -295,6 +296,14 @@ export const router = createBrowserRouter([
                 element: (
                   <SuspensePage>
                     <PurchasesPage />
+                  </SuspensePage>
+                ),
+              },
+              {
+                path: 'invoices',
+                element: (
+                  <SuspensePage>
+                    <InvoicesPage />
                   </SuspensePage>
                 ),
               },
