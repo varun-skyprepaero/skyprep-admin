@@ -33,7 +33,9 @@ function formatMarket(market) {
 }
 
 function formatInterval(interval) {
-  return interval === 'year' ? 'Yearly' : 'Monthly'
+  if (interval === 'year') return 'Yearly'
+  if (interval === 'week') return 'Weekly'
+  return 'Monthly'
 }
 
 function formatEntitlementLabels(entitlements, entitlementProducts) {

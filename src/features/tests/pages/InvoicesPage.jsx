@@ -64,7 +64,7 @@ export default function InvoicesPage() {
         <CardHeader className="pb-4">
           <CardTitle>Invoices</CardTitle>
           <CardDescription>
-            Payment invoices emailed to students and stored in Azure Data Lake.
+            SkyPrep tax invoices emailed to students and stored in Azure Data Lake.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">

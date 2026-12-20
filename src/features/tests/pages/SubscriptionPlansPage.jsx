@@ -28,6 +28,11 @@ import { hasPermission } from '@/features/auth/lib/admin-section-access'
 import { useAuthStore } from '@/stores/auth-store'
 import { usePermissionsStore } from '@/stores/permissions-store'
 import { CURRENCY_OPTIONS } from '@/features/tests/constants'
+import {
+  computePlanPricingFromProduct,
+  computePlanPricingFromTotal,
+  formatPlanMoney,
+} from '@/features/tests/lib/plan-pricing'
 import { handleApiError } from '@/lib/http/api-error'
 import { notifyError, notifySuccess } from '@/lib/notifications'
 
@@ -47,9 +52,21 @@ const MARKET_FILTER_OPTIONS = [{ value: '', label: 'All markets' }, ...MARKET_OP
 
 const INTERVAL_FILTER_OPTIONS = [
   { value: '', label: 'All intervals' },
+  { value: 'week', label: 'Weekly' },
   { value: 'month', label: 'Monthly' },
   { value: 'year', label: 'Yearly' },
 ]
+
+function normalizePlanInterval(interval) {
+  if (interval === 'year' || interval === 'week') return interval
+  return 'month'
+}
+
+function planIntervalLabel(interval) {
+  if (interval === 'year') return 'Yearly'
+  if (interval === 'week') return 'Weekly'
+  return 'Monthly'
+}
 
 const ACTIVE_FILTER_OPTIONS = [
   { value: '', label: 'All plans' },
@@ -104,6 +121,11 @@ export default function SubscriptionPlansPage() {
     interval: 'month',
     market: 'IN',
     priceAmount: '',
+    productAmount: '',
+    gstPercent: '18',
+    convenienceFeeType: 'none',
+    convenienceFeeValue: '0',
+    convenienceFeeIncludesGst: false,
     currency: 'INR',
     isActive: true,
     entitlements: [...DEFAULT_ENTITLEMENTS],
@@ -133,6 +155,11 @@ export default function SubscriptionPlansPage() {
         entitlements: form.entitlements,
         interval: form.interval,
         priceAmount: form.priceAmount,
+        productAmount: form.productAmount,
+        gstPercent: form.gstPercent,
+        convenienceFeeType: form.convenienceFeeType,
+        convenienceFeeValue: form.convenienceFeeValue,
+        convenienceFeeIncludesGst: form.convenienceFeeIncludesGst,
       }),
     onSuccess: () => {
       notifySuccess('Subscription plan created')
@@ -149,6 +176,11 @@ export default function SubscriptionPlansPage() {
         description: form.description.trim(),
         interval: form.interval,
         priceAmount: form.priceAmount,
+        productAmount: form.productAmount,
+        gstPercent: form.gstPercent,
+        convenienceFeeType: form.convenienceFeeType,
+        convenienceFeeValue: form.convenienceFeeValue,
+        convenienceFeeIncludesGst: form.convenienceFeeIncludesGst,
         currency: form.currency,
         isActive: form.isActive,
         entitlements: form.entitlements,
@@ -286,14 +318,60 @@ export default function SubscriptionPlansPage() {
   const { paginatedRows, paginationProps, resetPage } = usePaginatedRows(filteredRows)
 
   const busy = createMu.isPending || updateMu.isPending
+  const pricingPreview = computePlanPricingFromTotal({
+    totalAmount: form.priceAmount,
+    gstPercent: form.gstPercent,
+    convenienceFeeType: form.convenienceFeeType,
+    convenienceFeeValue: form.convenienceFeeValue,
+    convenienceFeeIncludesGst: form.convenienceFeeIncludesGst,
+  })
+
+  function applyTotalPricing(patch) {
+    setForm((current) => {
+      const next = { ...current, ...patch }
+      const pricing = computePlanPricingFromTotal({
+        totalAmount: next.priceAmount,
+        gstPercent: next.gstPercent,
+        convenienceFeeType: next.convenienceFeeType,
+        convenienceFeeValue: next.convenienceFeeValue,
+        convenienceFeeIncludesGst: next.convenienceFeeIncludesGst,
+      })
+      return {
+        ...next,
+        productAmount: next.priceAmount === '' ? '' : pricing.productAmount.toFixed(2),
+      }
+    })
+  }
+
+  function applyProductPricing(productAmount) {
+    setForm((current) => {
+      const pricing = computePlanPricingFromProduct({
+        productAmount,
+        gstPercent: current.gstPercent,
+        convenienceFeeType: current.convenienceFeeType,
+        convenienceFeeValue: current.convenienceFeeValue,
+        convenienceFeeIncludesGst: current.convenienceFeeIncludesGst,
+      })
+      return {
+        ...current,
+        productAmount,
+        priceAmount: productAmount === '' ? '' : pricing.totalAmount.toFixed(2),
+      }
+    })
+  }
 
   function openCreate(interval) {
     setForm({
       label: '',
       description: '',
-      interval: interval === 'year' ? 'year' : 'month',
+      interval: normalizePlanInterval(interval),
       market: 'IN',
       priceAmount: '',
+      productAmount: '',
+      gstPercent: '18',
+      convenienceFeeType: 'none',
+      convenienceFeeValue: '0',
+      convenienceFeeIncludesGst: false,
       currency: 'INR',
       isActive: true,
       entitlements: [...DEFAULT_ENTITLEMENTS],
@@ -309,9 +387,17 @@ export default function SubscriptionPlansPage() {
     setForm({
       label: row.label,
       description: typeof row.description === 'string' ? row.description : '',
-      interval: row.interval === 'year' ? 'year' : 'month',
+      interval: normalizePlanInterval(row.interval),
       market: row.market === 'INTL' ? 'INTL' : 'IN',
       priceAmount: row.priceAmount ?? '',
+      productAmount: row.productAmount ?? row.priceAmount ?? '',
+      gstPercent: row.gstPercent ?? '0',
+      convenienceFeeType:
+        row.convenienceFeeType === 'fixed' || row.convenienceFeeType === 'percent'
+          ? row.convenienceFeeType
+          : 'none',
+      convenienceFeeValue: row.convenienceFeeValue ?? '0',
+      convenienceFeeIncludesGst: Boolean(row.convenienceFeeIncludesGst),
       currency: row.currency === 'USD' ? 'USD' : 'INR',
       isActive: row.isActive !== false,
       entitlements:
@@ -371,11 +457,15 @@ export default function SubscriptionPlansPage() {
           <div>
             <CardTitle>Subscription plans</CardTitle>
             <CardDescription>
-              Create monthly and yearly plans separately for each market. Choose which features each
-              plan unlocks when creating or editing a plan.
+              Create weekly, monthly, and yearly plans separately for each market. Choose which
+              features each plan unlocks when creating or editing a plan.
             </CardDescription>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={() => openCreate('week')}>
+              <Plus className="size-4" aria-hidden />
+              Add weekly plan
+            </Button>
             <Button type="button" size="sm" variant="outline" onClick={() => openCreate('month')}>
               <Plus className="size-4" aria-hidden />
               Add monthly plan
@@ -465,13 +555,15 @@ export default function SubscriptionPlansPage() {
           ) : (
             <>
               <div className="overflow-x-auto rounded-md border border-border/60">
-                <table className="w-full min-w-[640px] text-left text-sm">
+                <table className="w-full min-w-[860px] text-left text-sm">
                 <thead className="border-b bg-muted/40 text-xs uppercase text-muted-foreground">
                   <tr>
                     <th className="px-4 py-3 font-medium">Label</th>
                     <th className="px-4 py-3 font-medium">Market</th>
                     <th className="px-4 py-3 font-medium">Interval</th>
-                    <th className="px-4 py-3 font-medium">Price</th>
+                    <th className="px-4 py-3 font-medium">Total</th>
+                    <th className="px-4 py-3 font-medium">Product</th>
+                    <th className="px-4 py-3 font-medium">GST</th>
                     <th className="px-4 py-3 font-medium">Includes</th>
                     <th className="px-4 py-3 font-medium">Active</th>
                     <th className="px-4 py-3 font-medium">Razorpay</th>
@@ -482,7 +574,7 @@ export default function SubscriptionPlansPage() {
                 <tbody>
                   {paginatedRows.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="px-4 py-8 text-center text-muted-foreground">
+                      <td colSpan={11} className="px-4 py-8 text-center text-muted-foreground">
                         {rows.length === 0
                           ? 'No subscription plans yet. Create your first plan to get started.'
                           : 'No subscription plans match your filters.'}
@@ -502,10 +594,14 @@ export default function SubscriptionPlansPage() {
                         <td className="px-4 py-3">
                           {row.market === 'INTL' ? 'International' : 'India'}
                         </td>
-                        <td className="px-4 py-3 capitalize">{row.interval}</td>
+                        <td className="px-4 py-3">{planIntervalLabel(row.interval)}</td>
                         <td className="px-4 py-3">
                           {row.priceAmount} {row.currency}
                         </td>
+                        <td className="px-4 py-3">
+                          {row.productAmount ?? row.priceAmount} {row.currency}
+                        </td>
+                        <td className="px-4 py-3">{row.gstPercent ?? '0'}%</td>
                         <td className="px-4 py-3 text-xs">{formatEntitlements(row)}</td>
                         <td className="px-4 py-3">{row.isActive ? 'Yes' : 'No'}</td>
                         <td className="px-4 py-3 font-mono text-xs">{row.razorpayPlanId ?? '—'}</td>
@@ -596,13 +692,13 @@ export default function SubscriptionPlansPage() {
       <Modal
         open
         onClose={() => !busy && setDialog(null)}
-        size="sm"
+        size="lg"
         closeDisabled={busy}
       >
         <ModalHeader
           title={
             dialog.mode === 'create'
-              ? `New ${form.interval === 'year' ? 'yearly' : 'monthly'} plan`
+              ? `New ${planIntervalLabel(form.interval).toLowerCase()} plan`
               : 'Edit subscription plan'
           }
           onClose={() => setDialog(null)}
@@ -645,11 +741,11 @@ export default function SubscriptionPlansPage() {
                       value={form.market}
                       onChange={(e) => {
                         const market = e.target.value
-                        setForm((s) => ({
-                          ...s,
+                        applyTotalPricing({
                           market,
                           currency: market === 'INTL' ? 'USD' : 'INR',
-                        }))
+                          gstPercent: market === 'INTL' ? '0' : '18',
+                        })
                       }}
                       disabled={busy || dialog.mode === 'edit'}
                     >
@@ -669,40 +765,165 @@ export default function SubscriptionPlansPage() {
                       onChange={(e) => setForm((s) => ({ ...s, interval: e.target.value }))}
                       disabled={busy || dialog.mode === 'edit' || dialog.mode === 'create'}
                     >
+                      <option value="week">Weekly</option>
                       <option value="month">Monthly</option>
                       <option value="year">Yearly</option>
                     </select>
                   </div>
                 </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label htmlFor="plan-price">Price</Label>
-                    <Input
-                      id="plan-price"
-                      type="number"
-                      step="0.01"
-                      min="0"
-                      value={form.priceAmount}
-                      onChange={(e) => setForm((s) => ({ ...s, priceAmount: e.target.value }))}
-                      required
-                      disabled={busy}
-                    />
+                <div className="space-y-3 rounded-md border border-border/60 p-3">
+                  <div>
+                    <p className="text-sm font-medium">Pricing</p>
+                    <p className="text-xs text-muted-foreground">
+                      Enter the total charged to the student, GST, and convenience fee. Product value
+                      is calculated from those amounts. You can also edit product value to rebuild the
+                      total. Mark the convenience fee as GST-inclusive if the fee amount already
+                      includes GST.
+                    </p>
                   </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="plan-currency">Currency</Label>
-                    <select
-                      id="plan-currency"
-                      className={selectClass}
-                      value={form.currency}
-                      onChange={(e) => setForm((s) => ({ ...s, currency: e.target.value }))}
-                      disabled={busy}
-                    >
-                      {CURRENCY_OPTIONS.map((o) => (
-                        <option key={o.value} value={o.value}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </select>
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="plan-price">Total charged</Label>
+                      <Input
+                        id="plan-price"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={form.priceAmount}
+                        onChange={(e) => applyTotalPricing({ priceAmount: e.target.value })}
+                        required
+                        disabled={busy}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="plan-currency">Currency</Label>
+                      <select
+                        id="plan-currency"
+                        className={selectClass}
+                        value={form.currency}
+                        onChange={(e) => setForm((s) => ({ ...s, currency: e.target.value }))}
+                        disabled={busy}
+                      >
+                        {CURRENCY_OPTIONS.map((o) => (
+                          <option key={o.value} value={o.value}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="plan-gst">GST %</Label>
+                      <Input
+                        id="plan-gst"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        max="100"
+                        value={form.gstPercent}
+                        onChange={(e) => applyTotalPricing({ gstPercent: e.target.value })}
+                        disabled={busy}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="plan-product">Product value</Label>
+                      <Input
+                        id="plan-product"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={form.productAmount}
+                        onChange={(e) => applyProductPricing(e.target.value)}
+                        disabled={busy}
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="plan-fee-type">Convenience fee</Label>
+                      <select
+                        id="plan-fee-type"
+                        className={selectClass}
+                        value={form.convenienceFeeType}
+                        onChange={(e) =>
+                          applyTotalPricing({
+                            convenienceFeeType: e.target.value,
+                            convenienceFeeValue:
+                              e.target.value === 'none' ? '0' : form.convenienceFeeValue,
+                            convenienceFeeIncludesGst:
+                              e.target.value === 'none' ? false : form.convenienceFeeIncludesGst,
+                          })
+                        }
+                        disabled={busy}
+                      >
+                        <option value="none">None</option>
+                        <option value="fixed">Fixed amount</option>
+                        <option value="percent">Percentage of product</option>
+                      </select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="plan-fee-value">
+                        {form.convenienceFeeType === 'percent' ? 'Fee %' : 'Fee amount'}
+                      </Label>
+                      <Input
+                        id="plan-fee-value"
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        max={form.convenienceFeeType === 'percent' ? '100' : undefined}
+                        value={form.convenienceFeeValue}
+                        onChange={(e) => applyTotalPricing({ convenienceFeeValue: e.target.value })}
+                        disabled={busy || form.convenienceFeeType === 'none'}
+                      />
+                    </div>
+                    <div className="space-y-2 sm:col-span-2">
+                      <label className="flex items-start gap-2 text-sm">
+                        <input
+                          id="plan-fee-includes-gst"
+                          type="checkbox"
+                          className="mt-0.5"
+                          checked={form.convenienceFeeIncludesGst}
+                          onChange={(e) =>
+                            applyTotalPricing({ convenienceFeeIncludesGst: e.target.checked })
+                          }
+                          disabled={busy || form.convenienceFeeType === 'none'}
+                        />
+                        <span>
+                          Convenience fee includes GST
+                          <span className="mt-0.5 block text-xs text-muted-foreground">
+                            Use this when the fee amount or percentage already includes GST. Leave
+                            unchecked to add GST on top of the fee.
+                          </span>
+                        </span>
+                      </label>
+                    </div>
+                  </div>
+                  <div className="rounded-md bg-muted/30 px-3 py-2 text-xs text-muted-foreground">
+                    <div className="flex justify-between gap-3">
+                      <span>Product value</span>
+                      <span>{formatPlanMoney(pricingPreview.productAmount, form.currency)}</span>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <span>Convenience fee</span>
+                      <span>{formatPlanMoney(pricingPreview.convenienceFeeAmount, form.currency)}</span>
+                    </div>
+                    {pricingPreview.convenienceFeeIncludesGst ? (
+                      <div className="flex justify-between gap-3">
+                        <span>Fee charged incl. GST</span>
+                        <span>
+                          {formatPlanMoney(pricingPreview.convenienceFeeChargedAmount, form.currency)}
+                        </span>
+                      </div>
+                    ) : null}
+                    <div className="flex justify-between gap-3">
+                      <span>Taxable value</span>
+                      <span>{formatPlanMoney(pricingPreview.taxableAmount, form.currency)}</span>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                      <span>GST {form.gstPercent || 0}%</span>
+                      <span>{formatPlanMoney(pricingPreview.gstAmount, form.currency)}</span>
+                    </div>
+                    <div className="mt-1 flex justify-between gap-3 font-medium text-foreground">
+                      <span>Total charged</span>
+                      <span>{formatPlanMoney(pricingPreview.totalAmount, form.currency)}</span>
+                    </div>
                   </div>
                 </div>
                 <fieldset className="space-y-3 rounded-md border border-border/60 p-3">
